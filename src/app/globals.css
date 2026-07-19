@@ -1,0 +1,149 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Raleway:ital,wght@0,100..900;1,100..900&display=swap');
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Mondwest';
+  src: url('https://hrsht.me/_next/static/media/ppmondwest_regular-s.p.316fc172.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'GeistPixelSquare';
+  src: url('https://hrsht.me/_next/static/media/GeistPixel_Square.p.31e87829.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 500;
+}
+
+:root {
+  --background: #f5f3eb;
+  --foreground: #2c3e35;
+  --theme-bg: #f5f3eb;
+  --theme-text: #2c3e35;
+  --theme-brand: #4a5d23;
+  --theme-brand-glow: rgba(74, 93, 35, 0.25);
+  --theme-accent: #38bdf8;
+}
+
+/* Tailwind v4 custom theme extensions */
+@theme {
+  --font-serif: 'Instrument Serif', serif;
+  --font-sans: 'Raleway', sans-serif;
+  --font-mondwest: 'Mondwest', 'Instrument Serif', serif;
+  --font-pixel: 'GeistPixelSquare', monospace;
+  
+  --color-theme-bg: var(--theme-bg);
+  --color-theme-text: var(--theme-text);
+  --color-theme-brand: var(--theme-brand);
+  --color-theme-brand-glow: var(--theme-brand-glow);
+  --color-theme-accent: var(--theme-accent);
+}
+
+/* Global resets and helper classes */
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-serif);
+  letter-spacing: 0.02em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+body::-webkit-scrollbar {
+  display: none;
+}
+
+/* Background Grids */
+.bg-grid-blue {
+  background-image: linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+                    linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bg-grid-cream {
+  background-image: linear-gradient(90deg, rgba(254, 249, 231, 0.1) 1px, transparent 1px),
+                    linear-gradient(rgba(254, 249, 231, 0.1) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Wavy / Squiggly Underline */
+.squiggly-underline {
+  position: relative;
+  display: inline-block;
+}
+.squiggly-underline::after {
+  content: "";
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 4c3 -3 6 -3 9 0s6 3 9 0 6 -3 9 0' fill='none' stroke='%234a5d23' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 16px 6px;
+  height: 6px;
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  right: 0;
+}
+.squiggly-underline.underline-white::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 4c3 -3 6 -3 9 0s6 3 9 0 6 -3 9 0' fill='none' stroke='%23F5F3EB' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* Float Animation */
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* Accordion Grid Animation */
+.accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.3s ease-out, opacity 0.3s ease-out;
+}
+.accordion-content.expanded {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.accordion-inner {
+  overflow: hidden;
+}
+
+/* Custom Scrollbar */
+.scrollbar-minimal {
+  scrollbar-width: thin;
+  scrollbar-color: var(--foreground) transparent;
+}
+.scrollbar-minimal::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.scrollbar-minimal::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-minimal::-webkit-scrollbar-thumb {
+  background: var(--foreground);
+  border-radius: 4px;
+}
+
+/* Terminal Scrollbar */
+.scrollbar-terminal {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(167, 243, 208, 0.3) transparent;
+}
+.scrollbar-terminal::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.scrollbar-terminal::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-terminal::-webkit-scrollbar-thumb {
+  background: rgba(167, 243, 208, 0.3);
+  border-radius: 4px;
+}
