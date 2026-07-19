@@ -5,6 +5,23 @@ import { useState, useEffect } from 'react';
 export default function Footer() {
   const [localTime, setLocalTime] = useState('');
   const [copied, setCopied] = useState(false);
+  const [visitorCount, setVisitorCount] = useState(1337);
+
+  useEffect(() => {
+    const hasVisited = localStorage.getItem('portfolio-visited');
+    if (!hasVisited) {
+      localStorage.setItem('portfolio-visited', '1');
+      fetch('https://countapi.mileshilliard.com/api/v1/hit/abhilov-portfolio-visitors')
+        .then(r => r.json())
+        .then(d => setVisitorCount(d.value))
+        .catch(() => {});
+    } else {
+      fetch('https://countapi.mileshilliard.com/api/v1/get/abhilov-portfolio-visitors')
+        .then(r => r.json())
+        .then(d => setVisitorCount(d.value))
+        .catch(() => {});
+    }
+  }, []);
 
   useEffect(() => {
     const updateTime = () => {
@@ -152,9 +169,9 @@ export default function Footer() {
             <a href="https://twitter.com/abhilov_" target="_blank" rel="noreferrer" className="hover:text-white/80 transition-colors">X / Twitter</a>
           </div>
           <div className="flex flex-col md:items-end gap-1 font-mondwest text-xs opacity-60 uppercase tracking-widest text-left md:text-right drop-shadow-sm select-none">
-            <p>1,337 travellers visited</p>
+            <p>{visitorCount.toLocaleString()} travellers visited</p>
             <p>© 2026 Abhilov Gupta.</p>
-            <p>designed &amp; built from scratch.</p>
+            <p>Crafted with ❤️ by Abhilov</p>
           </div>
         </div>
       </div>
