@@ -161,21 +161,19 @@ export default function Contact() {
           </ScrollReveal>
         </div>
 
-        {/* View Resume */}
+        {/* Resume Download */}
         <ScrollReveal delay={0.4}>
-          <a 
-            href="https://github.com/abhilov23" 
-            target="_blank" 
-            rel="noopener noreferrer" 
+          <a
+            href="/resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
             className="flex items-center justify-center gap-3 w-full p-6 bg-theme-brand text-theme-bg rounded-lg hover:bg-theme-brand/90 transition-colors group mt-8"
           >
-            <span className="font-mondwest text-2xl md:text-3xl pt-1">View Profile</span>
-            <svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" className="w-6 h-6 group-hover:translate-x-1 transition-transform" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg">
-              <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
-              <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
-              <path d="M10 9H8"></path>
-              <path d="M16 13H8"></path>
-              <path d="M16 17H8"></path>
+            <span className="font-mondwest text-2xl md:text-3xl pt-1">Download Resume</span>
+            <svg stroke="currentColor" fill="none" strokeWidth="2" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 group-hover:translate-y-1 transition-transform" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
           </a>
         </ScrollReveal>

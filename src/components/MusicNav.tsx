@@ -7,190 +7,55 @@ import { useEffect, useRef, useState } from 'react';
 export default function MusicNav() {
   const pathname = usePathname();
   const [isPlaying, setIsPlaying] = useState(false);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const nodesRef = useRef<{ 
-    source: AudioBufferSourceNode; 
-    lfo: OscillatorNode; 
-    masterGain: GainNode; 
-  } | null>(null);
-  const intervalsRef = useRef<NodeJS.Timeout[]>([]);
+
+  const windAudioRef = useRef<HTMLAudioElement | null>(null);
+  const birdsAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const navLinks = [
     { label: 'The Life', path: '/' },
+    { label: 'The Build', path: '/projects' },
     { label: 'The Work', path: '/work-summary' },
     { label: 'The Notes', path: '/notes' },
     { label: 'The Info', path: '/contact' },
   ];
 
-  // ── Pink noise wind layer (modulated by LFO for gusts) ──────────
-  const createWindLayer = (audioCtx: AudioContext, masterGain: GainNode) => {
-    const sampleRate = audioCtx.sampleRate;
-    const bufferSize = sampleRate * 4; // 4-second looping buffer
-    const buffer = audioCtx.createBuffer(2, bufferSize, sampleRate);
-
-    for (let ch = 0; ch < 2; ch++) {
-      const data = buffer.getChannelData(ch);
-      let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
-      for (let i = 0; i < bufferSize; i++) {
-        const w = Math.random() * 2 - 1;
-        // Pink noise filtering
-        b0 = 0.99886*b0 + w*0.0555179;
-        b1 = 0.99332*b1 + w*0.0750759;
-        b2 = 0.96900*b2 + w*0.1538520;
-        b3 = 0.86650*b3 + w*0.3104856;
-        b4 = 0.55000*b4 + w*0.5329522;
-        b5 = -0.7616*b5 - w*0.0168980;
-        data[i] = (b0+b1+b2+b3+b4+b5+b6 + w*0.5362) * 0.11;
-        b6 = w * 0.115926;
-      }
-    }
-
-    const source = audioCtx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-
-    // Filter to shape noise into wind
-    const lp = audioCtx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 350; // Center frequency for wind hum
-    lp.Q.value = 1.2;
-
-    const windGain = audioCtx.createGain();
-    windGain.gain.value = 0.08; // Soft ambient volume
-
-    // Low Frequency Oscillator (LFO) to simulate gusts
-    const lfo = audioCtx.createOscillator();
-    lfo.frequency.value = 0.06; // Slow cycle (approx 16 seconds)
-
-    const lfoGain = audioCtx.createGain();
-    lfoGain.gain.value = 150; // Modulate frequency by +/- 150Hz
-
-    // Connect LFO modulation to filter frequency
-    lfo.connect(lfoGain);
-    lfoGain.connect(lp.frequency);
-
-    source.connect(lp);
-    lp.connect(windGain);
-    windGain.connect(masterGain);
-
-    lfo.start();
-    source.start();
-
-    return { source, lfo };
-  };
-
-  // ── Bubbling stream / water flow trickle ────────────────────────
-  const playWaterTrickle = (audioCtx: AudioContext, masterGain: GainNode) => {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(masterGain);
-
-    // Random water bubble frequencies
-    const freq = 550 + Math.random() * 950;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.35, audioCtx.currentTime + 0.12);
-    osc.type = 'sine';
-
-    // Fast, organic bubble decay envelope
-    gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-    gain.gain.linearRampToValueAtTime(0.005 + Math.random() * 0.007, audioCtx.currentTime + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.14);
-
-    osc.start(audioCtx.currentTime);
-    osc.stop(audioCtx.currentTime + 0.15);
-  };
-
-  // ── Bird chirp (frequency swept oscillator) ─────────────────────
-  const playBirdChirp = (audioCtx: AudioContext, masterGain: GainNode) => {
-    const numNotes = 2 + Math.floor(Math.random() * 3); // 2-4 chirps in a burst
-    const baseFreq = 1900 + Math.random() * 1200;
-    const direction = Math.random() > 0.5 ? 1 : -1;
-
-    for (let i = 0; i < numNotes; i++) {
-      const t = audioCtx.currentTime + i * 0.12;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(masterGain);
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(baseFreq + direction * i * 150, t);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq + direction * i * 150 * 1.15, t + 0.08);
-
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(0.012, t + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-
-      osc.start(t);
-      osc.stop(t + 0.12);
-    }
-  };
-
-  const startForestAmbience = (audioCtx: AudioContext) => {
-    const masterGain = audioCtx.createGain();
-    masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
-    masterGain.gain.linearRampToValueAtTime(1, audioCtx.currentTime + 2.0); // Smooth fade-in
-    masterGain.connect(audioCtx.destination);
-
-    const { source, lfo } = createWindLayer(audioCtx, masterGain);
-    nodesRef.current = { source, lfo, masterGain };
-
-    // Water stream: bubble trickles play rapidly (every 150ms-400ms)
-    const waterInterval = setInterval(() => {
-      if (audioCtx.state !== 'suspended') {
-        playWaterTrickle(audioCtx, masterGain);
-      }
-    }, 150 + Math.random() * 250);
-
-    // Bird chirping: occurs every 5s-10s
-    const birdInterval = setInterval(() => {
-      if (audioCtx.state !== 'suspended' && Math.random() > 0.25) {
-        playBirdChirp(audioCtx, masterGain);
-      }
-    }, 5000 + Math.random() * 5000);
-
-    intervalsRef.current = [waterInterval, birdInterval];
-  };
-
-  const stopForestAmbience = () => {
-    intervalsRef.current.forEach(clearInterval);
-    intervalsRef.current = [];
-
-    if (nodesRef.current && audioCtxRef.current) {
-      const { masterGain, source, lfo } = nodesRef.current;
-      const ctx = audioCtxRef.current;
-      masterGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2); // Smooth fade-out
-      setTimeout(() => {
-        try { source.stop(); } catch {}
-        try { lfo.stop(); } catch {}
-        nodesRef.current = null;
-      }, 1300);
-    }
-  };
-
-  const toggleMusic = () => {
-    if (!audioCtxRef.current) {
-      audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-    }
-    const ctx = audioCtxRef.current;
-    if (ctx.state === 'suspended') ctx.resume();
-
-    if (isPlaying) {
-      setIsPlaying(false);
-      stopForestAmbience();
-    } else {
-      setIsPlaying(true);
-      startForestAmbience(ctx);
-    }
-  };
-
   useEffect(() => {
+    // Lazy initialize HTML5 Audio elements
+    const wind = new Audio('/sounds/desert-wind.mp3');
+    wind.loop = true;
+    wind.volume = 0.4;
+
+    const birds = new Audio('/sounds/birds-forest.mp3');
+    birds.loop = true;
+    birds.volume = 0.43;
+
+    windAudioRef.current = wind;
+    birdsAudioRef.current = birds;
+
     return () => {
-      intervalsRef.current.forEach(clearInterval);
-      try { nodesRef.current?.source.stop(); } catch {}
+      wind.pause();
+      birds.pause();
+      windAudioRef.current = null;
+      birdsAudioRef.current = null;
     };
   }, []);
+
+  const toggleMusic = () => {
+    const wind = windAudioRef.current;
+    const birds = birdsAudioRef.current;
+
+    if (!wind || !birds) return;
+
+    if (isPlaying) {
+      wind.pause();
+      birds.pause();
+      setIsPlaying(false);
+    } else {
+      wind.play().catch(err => console.warn('Audio play error:', err));
+      birds.play().catch(err => console.warn('Audio play error:', err));
+      setIsPlaying(true);
+    }
+  };
 
   return (
     <div className="fixed font-serif tracking-[0.02em] bottom-0 left-0 right-0 z-50 flex justify-center p-4 pointer-events-none">
@@ -226,8 +91,8 @@ export default function MusicNav() {
         <button
           onClick={toggleMusic}
           className="w-8 h-8 flex items-center justify-center rounded-lg text-theme-brand hover:bg-theme-brand hover:text-theme-bg transition-all hover:scale-90 active:scale-75 cursor-pointer"
-          aria-label={isPlaying ? 'Stop ambient sounds' : 'Play forest breeze & water stream'}
-          title={isPlaying ? 'Stop sounds' : '🍃 Forest breeze & stream water'}
+          aria-label={isPlaying ? 'Stop ambient sounds' : 'Play forest breeze & birds ambient sound'}
+          title={isPlaying ? 'Stop ambient sounds' : '🍃 Forest breeze & birds sound'}
         >
           {isPlaying ? (
             <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 24 24"

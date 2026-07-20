@@ -9,18 +9,35 @@ export default function Footer() {
 
   useEffect(() => {
     const hasVisited = localStorage.getItem('portfolio-visited');
-    if (!hasVisited) {
-      localStorage.setItem('portfolio-visited', '1');
-      fetch('https://countapi.mileshilliard.com/api/v1/hit/abhilov-portfolio-visitors')
-        .then(r => r.json())
-        .then(d => setVisitorCount(d.value))
-        .catch(() => {});
-    } else {
-      fetch('https://countapi.mileshilliard.com/api/v1/get/abhilov-portfolio-visitors')
-        .then(r => r.json())
-        .then(d => setVisitorCount(d.value))
-        .catch(() => {});
-    }
+    const counterUrl = hasVisited
+      ? 'https://api.counterapi.dev/v1/abhilov23-portfolio/visitors'
+      : 'https://api.counterapi.dev/v1/abhilov23-portfolio/visitors/up';
+
+    fetch(counterUrl)
+      .then((r) => r.json())
+      .then((d) => {
+        const count = d?.count ?? d?.value;
+        if (typeof count === 'number') {
+          setVisitorCount(count);
+          if (!hasVisited) localStorage.setItem('portfolio-visited', '1');
+        }
+      })
+      .catch(() => {
+        // Fallback service
+        const fallbackUrl = hasVisited
+          ? 'https://countapi.mileshilliard.com/api/v1/get/abhilov-portfolio-visitors'
+          : 'https://countapi.mileshilliard.com/api/v1/hit/abhilov-portfolio-visitors';
+
+        fetch(fallbackUrl)
+          .then((r) => r.json())
+          .then((d) => {
+            if (typeof d?.value === 'number') {
+              setVisitorCount(d.value);
+              if (!hasVisited) localStorage.setItem('portfolio-visited', '1');
+            }
+          })
+          .catch(() => {});
+      });
   }, []);
 
   useEffect(() => {
@@ -127,7 +144,20 @@ export default function Footer() {
                 Dehradun, India (UTC +5:30)
               </span>
             </div>
-            <div className="mt-auto border-t border-white/10 pt-4 md:border-t-0 md:pt-0">
+            <a
+              href="/resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 font-pixel text-[10px] tracking-widest uppercase text-white/50 hover:text-white/80 transition-colors justify-end"
+            >
+              <svg stroke="currentColor" fill="none" strokeWidth="2.5" viewBox="0 0 24 24" className="w-3.5 h-3.5">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download Resume
+            </a>
+            <div className="border-t border-white/10 pt-4 md:pt-4">
               <a 
                 href="mailto:abhilov01@gmail.com?subject=Job%20Opportunity%20-%20Backend%20/%20AI%20Engineer"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-black font-pixel text-[10px] tracking-wide font-bold hover:bg-emerald-400 hover:text-black hover:scale-105 active:scale-95 transition-all w-full md:w-auto justify-center select-none shadow-lg cursor-pointer"
