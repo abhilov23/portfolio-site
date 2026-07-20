@@ -1,458 +1,318 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import ScrollReveal from '@/components/ScrollReveal';
-
-interface NoteItem {
-  id: string;
-  title: string;
-  category: 'dsa' | 'dev' | 'fullstack' | 'security';
-  content: string;
-  snippet?: string;
-}
+import { notesData, NoteItem } from '@/data/notes';
 
 export default function NotesPage() {
   const [activeTab, setActiveTab] = useState<'all' | 'dsa' | 'dev' | 'fullstack' | 'security'>('all');
-  const [selectedNote, setSelectedNote] = useState<string>('dsa-dp');
+  const [selectedNoteId, setSelectedNoteId] = useState<string>('security-notion');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [copiedCodeIdx, setCopiedCodeIdx] = useState<number | null>(null);
+  const [viewMode, setViewMode] = useState<'iframe' | 'markdown'>('iframe');
 
-  const notesList: NoteItem[] = [
-    {
-      id: 'dsa-dp',
-      title: 'Dynamic Programming Patterns',
-      category: 'dsa',
-      content: `### Dynamic Programming (DP) Core Patterns
+  // Filter notes based on active category tab and search query
+  const filteredNotes = useMemo(() => {
+    return notesData.filter((note) => {
+      const matchesTab = activeTab === 'all' || note.category === activeTab;
+      const matchesSearch =
+        searchQuery.trim() === '' ||
+        note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        note.snippet.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        note.content.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesTab && matchesSearch;
+    });
+  }, [activeTab, searchQuery]);
 
-DP is essentially **recursion + memoization/tabulation**. We identify DP problems by looking for:
-1. Optimal Substructure
-2. Overlapping Subproblems
+  // Keep selected note in sync when tab or search changes
+  const activeNote = useMemo(() => {
+    const foundInFiltered = filteredNotes.find((n) => n.id === selectedNoteId);
+    if (foundInFiltered) return foundInFiltered;
+    return filteredNotes[0] || null;
+  }, [filteredNotes, selectedNoteId]);
 
-#### 1. 0/1 Knapsack Pattern
-You have elements with weights and values. Decide whether to include an element to maximize value under weight limits.
-
-\`\`\`typescript
-// Tabulation Template
-function knapsack(w: number, weights: number[], values: number[], n: number): number {
-  const dp = Array(n + 1).fill(0).map(() => Array(w + 1).fill(0));
-  
-  for (let i = 1; i <= n; i++) {
-    for (let j = 1; j <= w; j++) {
-      if (weights[i - 1] <= j) {
-        dp[i][j] = Math.max(
-          values[i - 1] + dp[i - 1][j - weights[i - 1]],
-          dp[i - 1][j]
-        );
-      } else {
-        dp[i][j] = dp[i - 1][j];
-      }
-    }
-  }
-  return dp[n][w];
-}
-\`\`\`
-
-#### 2. Memoization (Top-Down) vs Tabulation (Bottom-Up)
-* **Memoization**: Easier to write since it mirrors natural recursion. Saves states in a hash map or array.
-* **Tabulation**: Iterative approach. Bypasses call stack limits and runs faster on large inputs.`,
-      snippet: 'Recursion, Memoization, and Knapsack tabulation templates.'
-    },
-    {
-      id: 'dsa-graphs',
-      title: 'BFS & DFS Graph Traversals',
-      category: 'dsa',
-      content: `### Graph Traversals: BFS vs DFS
-
-Graphs can represent networks, routes, or dependencies.
-
-#### 1. Breadth-First Search (BFS)
-Uses a **Queue** (FIFO). Ideal for finding the **shortest path** on unweighted graphs.
-
-\`\`\`typescript
-function bfs(start: number, adjList: Map<number, number[]>) {
-  const visited = new Set<number>();
-  const queue = [start];
-  visited.add(start);
-
-  while (queue.length > 0) {
-    const node = queue.shift()!;
-    console.log("Visited:", node);
-
-    const neighbors = adjList.get(node) || [];
-    for (const neighbor of neighbors) {
-      if (!visited.has(neighbor)) {
-        visited.add(neighbor);
-        queue.push(neighbor);
-      }
-    }
-  }
-}
-\`\`\`
-
-#### 2. Depth-First Search (DFS)
-Uses **Recursion** (LIFO stack). Ideal for topological sorting, finding cycles, and checking connectivity.
-
-\`\`\`typescript
-function dfs(node: number, visited: Set<number>, adjList: Map<number, number[]>) {
-  visited.add(node);
-  console.log("Visited node:", node);
-
-  const neighbors = adjList.get(node) || [];
-  for (const neighbor of neighbors) {
-    if (!visited.has(neighbor)) {
-      dfs(neighbor, visited, adjList);
-    }
-  }
-}
-\`\`\`
-
-#### 3. Topological Sort (Kahn's Algorithm)
-Used to find dependency resolving orders (like compiler task orders or course schedules).`,
-      snippet: 'Standard queue-based BFS, recursive DFS, and Topological sorting algorithms.'
-    },
-    {
-      id: 'dev-rust',
-      title: 'Rust TCP Server Socket Architecture',
-      category: 'dev',
-      content: `### Building a TCP Socket Server in Rust
-
-Rust provides clean, safe, and lightning-fast low-level networking primitives under \`std::net\`.
-
-#### 1. Listening to TCP Connections
-We bind a socket to a local port and handle incoming TCP streams in a loop.
-
-\`\`\`rust
-use std::net::{TcpListener, TcpStream};
-use std::io::{Read, Write};
-use std::thread;
-
-fn handle_client(mut stream: TcpStream) {
-    let mut buffer = [0; 1024];
-    // Read bytes from the stream buffer
-    match stream.read(&mut buffer) {
-        Ok(_) => {
-            let response = "HTTP/1.1 200 OK\\r\\nContent-Length: 13\\r\\n\\r\\nHello, World!";
-            stream.write_all(response.as_bytes()).unwrap();
-        }
-        Err(e) => println!("Error: {}", e),
-    }
-}
-
-fn main() {
-    let listener = TcpListener::bind("127.0.0.1:8080").unwrap();
-    println!("Server listening on port 8080");
-
-    for stream in listener.incoming() {
-        match stream {
-            Ok(stream) => {
-                // Threading to handle multiple clients concurrently
-                thread::spawn(|| handle_client(stream));
-            }
-            Err(e) => println!("Connection failed: {}", e),
-        }
-    }
-}
-\`\`\`
-
-#### 2. Thread Pool Optimization
-Spawning threads directly is expensive. For production servers, we implement or use a **Thread Pool** to recycle threads and queue tasks securely.`,
-      snippet: 'Systems sockets listening, reading client buffers, and concurrency in Rust.'
-    },
-    {
-      id: 'dev-solana',
-      title: 'Solana SPL Token Minting',
-      category: 'dev',
-      content: `### Solana Smart Contracts & SPL Tokens
-
-Solana operates on an Event-driven Account Model, completely separate from EVM.
-
-#### 1. SPL Token Program
-To create a token on Solana, we deploy accounts following the Token Program standards.
-
-* **Mint Account**: Defines token rules (supply, decimals, authority).
-* **Token Account**: Holds tokens for a specific wallet address.
-
-#### 2. Creating a Custom Mint with Web3.js
-\`\`\`typescript
-import { 
-  Connection, 
-  Keypair, 
-  PublicKey, 
-  clusterApiUrl 
-} from '@solana/web3.js';
-import { 
-  createMint, 
-  getOrCreateAssociatedTokenAccount, 
-  mintTo 
-} from '@solana/spl-token';
-
-async function mintNewTokens() {
-  const connection = new Connection(clusterApiUrl('devnet'), 'confirmed');
-  const payer = Keypair.generate(); // Payer wallet
-
-  // 1. Create Mint authority account
-  const mint = await createMint(
-    connection,
-    payer,
-    payer.publicKey, // Mint authority
-    payer.publicKey, // Freeze authority
-    9 // 9 decimals (standard)
-  );
-
-  // 2. Get Associated Token Account (ATA) for recipient
-  const tokenAccount = await getOrCreateAssociatedTokenAccount(
-    connection,
-    payer,
-    mint,
-    payer.publicKey
-  );
-
-  // 3. Mint tokens to recipient account
-  await mintTo(
-    connection,
-    payer,
-    mint,
-    tokenAccount.address,
-    payer,
-    1000000000 // Minting 1 token (1 * 10^9 lamports)
-  );
-}
-\`\`\`
-
-#### 3. Anchor Framework
-For advanced smart contracts, Anchor provides a highly structured Rust library to declare state and secure instruction structures.`,
-      snippet: 'Anchor frameworks, accounts models, and SPL mint instructions.'
-    },
-    {
-      id: 'fullstack-redis',
-      title: 'Caching and Pub/Sub with Redis Streams',
-      category: 'fullstack',
-      content: `### Redis Streams for Event-Driven Full Stack
-
-Redis is widely known as a key-value memory cache. However, **Redis Streams** enables robust log management resembling Apache Kafka.
-
-#### 1. Adding Events to a Stream
-Use the \`XADD\` command to push events into a queue.
-
-\`\`\`typescript
-import { createClient } from 'redis';
-
-const client = createClient();
-
-async function pushOrderEvent(orderId: string, total: number) {
-  await client.xAdd('orders_stream', '*', {
-    'id': orderId,
-    'total': total.toString(),
-    'timestamp': Date.now().toString()
-  });
-}
-\`\`\`
-
-#### 2. Reading Streams with Consumer Groups
-Consumer groups allow distributing messages among multiple workers:
-
-\`\`\`typescript
-async function processStream() {
-  // Read new messages from stream using consumer group
-  const results = await client.xReadGroup(
-    'workers_group',
-    'worker_1',
-    { key: 'orders_stream', id: '>' },
-    { COUNT: 5, BLOCK: 2000 }
-  );
-  
-  // Handle tasks...
-}
-\`\`\`
-
-#### 3. Caching Design: Write-Back Caching
-Clients update states in Redis memory instantly. A background worker periodically aggregates cache changes and batch-updates PostgreSQL, bypassing SQL load limits.`,
-      snippet: 'Consumer groups, queue pipelines, and CQRS caching models using Redis.'
-    },
-    {
-      id: 'security-dorking',
-      title: 'Google Dorking for Hackers',
-      category: 'security',
-      content: `### Google Dorking in Cybersecurity
-
-Google Dorking involves using advanced search operators to query search engines for exposed security vulnerabilities or misconfigured servers.
-
-#### 1. Crucial Search Operators
-* \`site:\` - Search specific domains (e.g. \`site:gov\`).
-* \`filetype:\` - Filter file extensions (e.g. \`filetype:env\` or \`filetype:log\`).
-* \`intitle:\` - Matches text in page titles.
-* \`inurl:\` - Looks for directories or endpoints in URL paths.
-
-#### 2. Example Dorking Strings
-* **Exposed credentials**: \`filetype:env "DB_PASSWORD"\`
-* **Open database panels**: \`inurl:phpmyadmin/index.php\`
-* **Apache Log files**: \`filetype:log "error.log"\`
-* **Exposed FTP paths**: \`intitle:"index of" "ftp"\`
-
-#### 3. Defense against Dorking
-* Configure a robust \`robots.txt\` file.
-* Use meta tags on sensitive sections to prevent indexing:
-  \`<meta name="robots" content="noindex, nofollow" />\`
-* Encrypt and secure configuration files, moving them outside public web roots.`,
-      snippet: 'Advanced search operators, site scanning, and robots.txt defensive rules.'
-    },
-    {
-      id: 'security-notion',
-      title: 'Bugs Detailed Log (Live Notion)',
-      category: 'security',
-      content: `### Bugs Detailed Log (Live Notion)
-
-I maintain a live, structured tracker of security vulnerabilities, bug bounty write-ups, and penetration testing logs on Notion.
-
-Key areas logged:
-* Web Application Vulnerabilities (XSS, CSRF, IDOR)
-* Logic Flaws & API Endpoint testing methodologies
-* Remediation procedures and defense configurations
-
-#### 🔗 Open Notion Notes
-You can browse the full detailed database directly on my public Notion workspace:
-
-[Open Bugs Detailed Log on Notion](https://jeweled-lathe-d5e.notion.site/Bugs-detailed-25ae98f3d3b648bba4e1ab155e6760cb?source=copy_link)`,
-      snippet: 'Link to my live public Notion workspace tracking security vulnerabilities and bugs logs.'
-    }
-  ];
-
-  const filteredNotes = notesList.filter(
-    (note) => activeTab === 'all' || note.category === activeTab
-  );
-
-  const selectedNoteContent = notesList.find((note) => note.id === selectedNote);
+  const handleCopyCode = (codeText: string, idx: number) => {
+    navigator.clipboard.writeText(codeText);
+    setCopiedCodeIdx(idx);
+    setTimeout(() => setCopiedCodeIdx(null), 2000);
+  };
 
   return (
-    <main className="min-h-screen bg-theme-bg text-theme-brand pt-32 p-6 md:p-12 lg:p-24 selection:bg-theme-text selection:text-theme-bg">
-      <div className="max-w-6xl mx-auto flex flex-col gap-12">
+    <main className="min-h-screen bg-theme-bg text-theme-brand pt-28 pb-24 p-4 sm:p-6 md:p-10 selection:bg-theme-text selection:text-theme-bg">
+      <div className="max-w-[1400px] mx-auto flex flex-col gap-6">
         
-        {/* Header */}
+        {/* Header Banner */}
         <ScrollReveal>
-          <div className="flex items-center justify-between border-b border-theme-brand/10 pb-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-theme-brand/15 pb-5 gap-4">
             <div>
-              <h1 className="font-mondwest text-5xl md:text-7xl tracking-tight mb-2">The Notes</h1>
-              <p className="font-serif italic text-xl md:text-2xl opacity-60">
-                My personal technical logs – Dev, DSA, and Fullstack systems notes. Also check out my <a href="https://medium.com/@abhilov" target="_blank" rel="noopener noreferrer" className="underline decoration-1 hover:opacity-85 font-semibold text-theme-brand">Medium Blog</a>.
+              <div className="flex items-center gap-2 mb-1.5 select-none">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                <span className="font-pixel text-[10px] uppercase tracking-widest text-theme-brand/75">
+                  SYSTEM FIELD LOGS & NOTION WORKSPACE
+                </span>
+              </div>
+              <h1 className="font-mondwest text-4xl md:text-6xl lg:text-7xl tracking-tight mb-2 text-theme-text">
+                The Notes
+              </h1>
+              <p className="font-serif italic text-lg md:text-2xl text-theme-text/75 leading-relaxed max-w-3xl">
+                Personal technical notes spanning security vulnerability logs, DSA algorithms, low-level Rust sockets, and Solana smart contracts. Select any note on the left to read live Notion embedded pages or site notes.
               </p>
             </div>
-            <div className="relative w-24 h-24 md:w-36 md:h-36 animate-float shrink-0">
-              <img alt="Notes asset" className="object-contain w-full h-full" src="/cosmos/Book.png"/>
+            <div className="relative w-20 h-20 md:w-28 md:h-28 animate-float shrink-0 self-start md:self-center">
+              <img alt="Notes asset" className="object-contain w-full h-full" src="/cosmos/Book.png" />
             </div>
           </div>
         </ScrollReveal>
 
-        {/* Tab Filters */}
-        <ScrollReveal delay={0.1}>
-          <div className="flex flex-wrap gap-2 pb-4 border-b border-theme-brand/10 select-none">
-            {['all', 'dsa', 'dev', 'fullstack', 'security'].map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab as any)}
-                className={`px-4 py-2 font-pixel text-xs rounded-full border transition-all cursor-pointer capitalize ${
-                  activeTab === tab
-                    ? 'bg-theme-brand text-theme-bg border-theme-brand'
-                    : 'border-theme-brand/20 text-theme-brand hover:border-theme-brand'
-                }`}
+        {/* Search & Filter Toolbar */}
+        <ScrollReveal delay={0.08}>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-2 border-b border-theme-brand/10 select-none">
+            {/* Category Tabs */}
+            <div className="flex flex-wrap gap-1.5">
+              {['all', 'dsa', 'dev', 'fullstack', 'security'].map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab as any)}
+                  className={`px-3.5 py-1.5 font-pixel text-[11px] tracking-wider rounded-xl border transition-all cursor-pointer uppercase ${
+                    activeTab === tab
+                      ? 'bg-theme-brand text-theme-bg border-theme-brand shadow-sm font-semibold'
+                      : 'border-theme-brand/20 text-theme-brand/70 hover:border-theme-brand hover:text-theme-brand bg-theme-text/2'
+                  }`}
+                >
+                  {tab === 'dev' ? 'Development' : tab}
+                </button>
+              ))}
+            </div>
+
+            {/* Search Input */}
+            <div className="relative w-full sm:w-72">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search notes..."
+                className="w-full pl-9 pr-3 py-1.5 font-mono text-xs rounded-xl bg-theme-text/4 border border-theme-brand/20 text-theme-text placeholder:text-theme-text/40 focus:outline-none focus:border-theme-brand transition-colors"
+              />
+              <svg
+                stroke="currentColor"
+                fill="none"
+                strokeWidth="2"
+                viewBox="0 0 24 24"
+                className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-theme-text/40 pointer-events-none"
               >
-                {tab === 'dev' ? 'Development' : tab}
-              </button>
-            ))}
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </div>
           </div>
         </ScrollReveal>
 
-        {/* Notes Grid Panel */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        {/* Master-Detail Split Pane */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           
           {/* Left Sidebar List */}
-          <div className="lg:col-span-4 space-y-3 max-h-[500px] overflow-y-auto pr-2 scrollbar-minimal">
-            {filteredNotes.map((note) => (
-              <ScrollReveal key={note.id} className="w-full">
+          <div className="lg:col-span-4 flex flex-col gap-2.5 h-[750px] overflow-y-auto pr-1 scrollbar-minimal">
+            {filteredNotes.map((note) => {
+              const isSelected = activeNote?.id === note.id;
+              return (
                 <button
-                  onClick={() => setSelectedNote(note.id)}
-                  className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer flex flex-col gap-2 ${
-                    selectedNote === note.id
-                      ? 'bg-theme-brand/5 border-theme-brand shadow-sm'
-                      : 'border-theme-brand/15 hover:border-theme-brand/40 bg-white/20'
+                  key={note.id}
+                  onClick={() => {
+                    setSelectedNoteId(note.id);
+                    if (note.iframeUrl || note.notionUrl) setViewMode('iframe');
+                  }}
+                  className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col gap-1.5 group select-none shrink-0 ${
+                    isSelected
+                      ? 'bg-theme-brand/10 border-theme-brand shadow-sm text-theme-text'
+                      : 'border-theme-brand/15 hover:border-theme-brand/35 bg-theme-text/2 text-theme-text/75 hover:bg-theme-text/5'
                   }`}
                 >
                   <div className="flex justify-between items-center w-full">
-                    <span className="font-pixel text-[10px] tracking-wider uppercase text-theme-brand opacity-60">
-                      {note.category}
-                    </span>
-                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: selectedNote === note.id ? 'var(--theme-brand)' : 'transparent' }}></div>
+                    <div className="flex items-center gap-1.5">
+                      <span className={`font-pixel text-[9px] tracking-widest uppercase px-2 py-0.5 rounded-full border ${
+                        isSelected
+                          ? 'bg-theme-brand text-theme-bg border-theme-brand'
+                          : 'bg-theme-brand/10 border-theme-brand/20 text-theme-brand'
+                      }`}>
+                        {note.category}
+                      </span>
+                      {note.iframeUrl && (
+                        <span className="font-pixel text-[8px] tracking-wider uppercase px-1.5 py-0.5 rounded bg-emerald-700/10 border border-emerald-700/30 text-emerald-800 font-bold">
+                          Live Notion
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-serif italic text-xs opacity-50">{note.readTime}</span>
                   </div>
-                  <h3 className="font-mondwest text-xl md:text-2xl text-theme-text leading-snug">
+                  <h3 className={`font-mondwest text-xl md:text-2xl leading-snug ${isSelected ? 'text-theme-brand' : 'group-hover:text-theme-brand'}`}>
                     {note.title}
                   </h3>
-                  <p className="font-serif text-sm opacity-60 line-clamp-2 leading-relaxed">
+                  <p className="font-serif text-xs opacity-70 line-clamp-2 leading-relaxed italic">
                     {note.snippet}
                   </p>
                 </button>
-              </ScrollReveal>
-            ))}
+              );
+            })}
+
             {filteredNotes.length === 0 && (
-              <div className="text-center p-8 font-serif italic opacity-40">
-                No notes found in this directory.
+              <div className="text-center py-12 px-4 border border-dashed border-theme-brand/20 rounded-2xl font-serif italic text-sm text-theme-text/50">
+                No matching notes found for "{searchQuery}".
               </div>
             )}
           </div>
 
-          {/* Right Reader Pane */}
-          <div className="lg:col-span-8 flex flex-col bg-white/40 border border-theme-brand/15 rounded-2xl p-6 md:p-8 shadow-sm">
-            {selectedNoteContent ? (
-              <article className="prose max-w-none text-theme-text font-serif">
-                <div className="flex items-center gap-3 mb-6 select-none">
-                  <span className="px-2.5 py-1 text-xs font-mono tracking-wider rounded-full bg-theme-brand text-theme-bg uppercase">
-                    {selectedNoteContent.category}
-                  </span>
-                  <span className="text-sm opacity-40 font-mono">notion://notes/{selectedNoteContent.id}</span>
+          {/* Right Main Reader Pane */}
+          <div className="lg:col-span-8 flex flex-col bg-theme-text/2 border border-theme-brand/20 rounded-2xl p-4 md:p-6 shadow-sm h-[750px]">
+            {activeNote ? (
+              <article className="prose max-w-none text-theme-text flex flex-col h-full">
+                {/* Note Meta Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-3 pb-3 border-b border-theme-brand/15 select-none shrink-0">
+                  <div className="flex items-center gap-2">
+                    <span className="px-3 py-1 font-pixel text-[10px] uppercase tracking-widest rounded-full bg-theme-brand text-theme-bg">
+                      {activeNote.category}
+                    </span>
+                    <span className="font-mono text-xs opacity-50">note://{activeNote.id}</span>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    {activeNote.iframeUrl && (
+                      <div className="flex border border-theme-brand/20 rounded-lg overflow-hidden font-pixel text-[10px] uppercase">
+                        <button
+                          onClick={() => setViewMode('iframe')}
+                          className={`px-2.5 py-1 transition-colors cursor-pointer ${
+                            viewMode === 'iframe'
+                              ? 'bg-theme-brand text-theme-bg font-bold'
+                              : 'text-theme-brand hover:bg-theme-brand/10'
+                          }`}
+                        >
+                          Iframe
+                        </button>
+                        <button
+                          onClick={() => setViewMode('markdown')}
+                          className={`px-2.5 py-1 transition-colors cursor-pointer ${
+                            viewMode === 'markdown'
+                              ? 'bg-theme-brand text-theme-bg font-bold'
+                              : 'text-theme-brand hover:bg-theme-brand/10'
+                          }`}
+                        >
+                          Markdown
+                        </button>
+                      </div>
+                    )}
+                    {activeNote.notionUrl && (
+                      <a
+                        href={activeNote.notionUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-pixel text-[10px] uppercase tracking-wider px-3 py-1 rounded-lg border border-theme-brand/30 bg-theme-brand/10 text-theme-brand hover:bg-theme-brand/20 transition-all flex items-center gap-1 cursor-pointer"
+                      >
+                        Notion ↗
+                      </a>
+                    )}
+                  </div>
                 </div>
-                
-                <h2 className="font-mondwest text-3xl md:text-5xl text-theme-text border-b border-theme-brand/10 pb-4 mb-6 leading-tight">
-                  {selectedNoteContent.title}
+
+                {/* Note Title */}
+                <h2 className="font-mondwest text-2xl md:text-4xl text-theme-text mb-3 leading-tight shrink-0">
+                  {activeNote.title}
                 </h2>
 
-                <div 
-                  className="space-y-6 text-lg leading-relaxed font-raleway select-text pr-2 max-h-[420px] overflow-y-auto scrollbar-minimal"
-                  style={{ whiteSpace: 'pre-line' }}
-                >
-                  {/* Process simple markdown blocks for formatting */}
-                  {selectedNoteContent.content.split('\n\n').map((block, bIdx) => {
-                    if (block.startsWith('### ')) {
-                      return <h3 key={bIdx} className="font-mondwest text-3xl text-theme-brand pt-2">{block.replace('### ', '')}</h3>;
-                    }
-                    if (block.startsWith('#### ')) {
-                      return <h4 key={bIdx} className="font-mondwest text-2xl text-theme-text pt-2">{block.replace('#### ', '')}</h4>;
-                    }
-                    if (block.startsWith('1. ') || block.startsWith('* ')) {
+                {/* If note has iframeUrl & viewMode is iframe -> render Notion embed iframe */}
+                {activeNote.iframeUrl && viewMode === 'iframe' ? (
+                  <div className="w-full flex-1 rounded-xl overflow-hidden border border-theme-brand/15 bg-white shadow-inner">
+                    <iframe
+                      src={activeNote.iframeUrl}
+                      title={activeNote.title}
+                      className="w-full h-full border-0"
+                      allow="fullscreen"
+                    />
+                  </div>
+                ) : (
+                  /* Standard Site Markdown View */
+                  <div className="space-y-5 text-theme-text/90 font-serif text-base md:text-lg leading-relaxed flex-1 overflow-y-auto scrollbar-minimal pr-1">
+                    {activeNote.content.split('\n\n').map((block, bIdx) => {
+                      const trimmed = block.trim();
+
+                      // Heading 3
+                      if (trimmed.startsWith('### ')) {
+                        return (
+                          <h3 key={bIdx} className="font-mondwest text-2xl md:text-3xl text-theme-brand pt-3 pb-1 border-b border-theme-brand/10">
+                            {trimmed.replace('### ', '')}
+                          </h3>
+                        );
+                      }
+
+                      // Heading 4
+                      if (trimmed.startsWith('#### ')) {
+                        return (
+                          <h4 key={bIdx} className="font-mondwest text-xl md:text-2xl text-theme-text pt-2">
+                            {trimmed.replace('#### ', '')}
+                          </h4>
+                        );
+                      }
+
+                      // Code block
+                      if (trimmed.startsWith('```')) {
+                        const lines = trimmed.split('\n');
+                        const firstLine = lines[0] || '';
+                        const langMatch = firstLine.match(/```(\w+)/);
+                        const lang = langMatch ? langMatch[1] : 'code';
+                        const codeText = lines.slice(1, -1).join('\n');
+
+                        return (
+                          <div key={bIdx} className="my-5 rounded-xl border border-theme-brand/20 bg-[#18221c] text-[#a7f3d0] overflow-hidden shadow-inner select-text">
+                            <div className="flex items-center justify-between px-4 py-2 bg-[#121915] border-b border-white/10 font-pixel text-xs text-white/60 select-none">
+                              <span className="uppercase text-[9px] tracking-widest">{lang}</span>
+                              <button
+                                onClick={() => handleCopyCode(codeText, bIdx)}
+                                className="hover:text-white transition-colors cursor-pointer flex items-center gap-1 text-[11px] font-pixel"
+                              >
+                                {copiedCodeIdx === bIdx ? (
+                                  <span className="text-emerald-400">✓ Copied</span>
+                                ) : (
+                                  <span>Copy Code</span>
+                                )}
+                              </button>
+                            </div>
+                            <pre className="p-4 overflow-x-auto text-xs md:text-sm font-mono leading-relaxed scrollbar-terminal">
+                              <code>{codeText}</code>
+                            </pre>
+                          </div>
+                        );
+                      }
+
+                      // Bulleted or Numbered List
+                      if (trimmed.startsWith('* ') || trimmed.startsWith('1. ') || trimmed.split('\n').every(l => l.trim().startsWith('* ') || /^\d+\.\s/.test(l.trim()))) {
+                        const listItems = trimmed.split('\n').filter(l => l.trim().length > 0);
+                        return (
+                          <ul key={bIdx} className="space-y-2 pl-2">
+                            {listItems.map((li, lIdx) => {
+                              const cleanLi = li.replace(/^(\*|(\d+\.))\s+/, '');
+                              return (
+                                <li key={lIdx} className="flex items-start gap-2.5 text-theme-text/85 font-serif text-base md:text-lg">
+                                  <span className="text-theme-brand/60 shrink-0 mt-1 text-xs font-sans">✦</span>
+                                  <span dangerouslySetInnerHTML={{ __html: formatInlineMarkdown(cleanLi) }} />
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        );
+                      }
+
+                      // Regular Paragraph
                       return (
-                        <ul key={bIdx} className="list-disc pl-5 space-y-2">
-                          {block.split('\n').map((li, lIdx) => (
-                            <li key={lIdx} className="text-theme-text/85" dangerouslySetInnerHTML={{ __html: li.replace(/^(\*|(\d+\.))\s+/, '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }}></li>
-                          ))}
-                        </ul>
+                        <p
+                          key={bIdx}
+                          className="text-theme-text/85 font-serif text-base md:text-lg leading-relaxed"
+                          dangerouslySetInnerHTML={{ __html: formatInlineMarkdown(trimmed) }}
+                        />
                       );
-                    }
-                    if (block.startsWith('\`\`\`')) {
-                      const code = block.replace(/\`\`\`(typescript|rust)?\n/, '').replace(/\`\`\`/g, '');
-                      return (
-                        <pre key={bIdx} className="w-full p-4 bg-black text-[#86EFAC] rounded-xl font-mono text-sm leading-relaxed overflow-x-auto shadow-inner select-text scrollbar-minimal border border-white/5 my-4">
-                          <code>{code}</code>
-                        </pre>
-                      );
-                    }
-                    // Standard paragraph
-                    return (
-                      <p 
-                        key={bIdx} 
-                        className="text-theme-text/80 leading-relaxed text-md sm:text-lg"
-                        dangerouslySetInnerHTML={{ __html: block.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\`(.*?)\`/g, '<code class="font-mono bg-theme-brand/5 px-1.5 py-0.5 rounded text-sm text-theme-brand">$1</code>').replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 mt-2 bg-theme-brand text-theme-bg rounded-lg hover:opacity-90 transition-opacity font-mono text-sm leading-none decoration-none">$1 ↗</a>') }}
-                      />
-                    );
-                  })}
-                </div>
+                    })}
+                  </div>
+                )}
               </article>
             ) : (
-              <div className="flex-1 flex items-center justify-center font-serif italic opacity-40">
+              <div className="flex-1 flex flex-col items-center justify-center py-20 font-serif italic text-theme-text/40">
                 Select a log file from the directory to start reading.
               </div>
             )}
@@ -463,4 +323,18 @@ You can browse the full detailed database directly on my public Notion workspace
       </div>
     </main>
   );
+}
+
+/** Helper function to format inline bold, inline code, and links */
+function formatInlineMarkdown(text: string): string {
+  return text
+    // Bold
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    // Inline code
+    .replace(/`([^`]+)`/g, '<code class="font-mono bg-theme-brand/10 border border-theme-brand/20 px-1.5 py-0.5 rounded text-xs text-theme-brand font-semibold">$1</code>')
+    // Links
+    .replace(
+      /\[(.*?)\]\((.*?)\)/g,
+      '<a href="$2" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-theme-brand hover:underline font-semibold font-serif text-base italic">$1 ↗</a>'
+    );
 }
