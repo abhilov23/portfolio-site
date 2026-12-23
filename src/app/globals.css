@@ -1,20 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Raleway:ital,wght@0,100..900;1,100..900&display=swap');
 @import "tailwindcss";
-
-@font-face {
-  font-family: 'Mondwest';
-  src: url('https://hrsht.me/_next/static/media/ppmondwest_regular-s.p.316fc172.woff2') format('woff2');
-  font-display: swap;
-  font-weight: 400;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: 'GeistPixelSquare';
-  src: url('https://hrsht.me/_next/static/media/GeistPixel_Square.p.31e87829.woff2') format('woff2');
-  font-display: swap;
-  font-weight: 500;
-}
 
 :root {
   --background: #f5f3eb;
@@ -26,18 +10,24 @@
   --theme-accent: #38bdf8;
 }
 
-/* Tailwind v4 custom theme extensions */
-@theme {
-  --font-serif: 'Instrument Serif', serif;
-  --font-sans: 'Raleway', sans-serif;
-  --font-mondwest: 'Mondwest', 'Instrument Serif', serif;
-  --font-pixel: 'GeistPixelSquare', monospace;
-  
+/* Tailwind v4 custom theme extensions — 100% self-hosted via next/font/google */
+@theme inline {
+  --font-serif: var(--font-instrument-serif), 'Instrument Serif', Georgia, serif;
+  --font-sans: var(--font-raleway-loaded), 'Raleway', system-ui, sans-serif;
+  --font-raleway: var(--font-raleway-loaded), 'Raleway', system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-mondwest: var(--font-instrument-serif), 'Instrument Serif', Georgia, serif;
+  --font-pixel: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
   --color-theme-bg: var(--theme-bg);
   --color-theme-text: var(--theme-text);
   --color-theme-brand: var(--theme-brand);
   --color-theme-brand-glow: var(--theme-brand-glow);
   --color-theme-accent: var(--theme-accent);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 /* Global resets and helper classes */
@@ -56,16 +46,45 @@ body::-webkit-scrollbar {
   display: none;
 }
 
+/* Scroll reveal animation */
+.fade-in-up {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fade-in-up.visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .fade-in-up {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .animate-float {
+    animation: none;
+  }
+}
+
 /* Background Grids */
 .bg-grid-blue {
-  background-image: linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-                    linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+  background-image: linear-gradient(90deg, rgba(44, 62, 53, 0.06) 1px, transparent 1px),
+                    linear-gradient(rgba(44, 62, 53, 0.06) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
 .bg-grid-cream {
-  background-image: linear-gradient(90deg, rgba(254, 249, 231, 0.1) 1px, transparent 1px),
-                    linear-gradient(rgba(254, 249, 231, 0.1) 1px, transparent 1px);
+  background-image: linear-gradient(90deg, rgba(74, 93, 35, 0.06) 1px, transparent 1px),
+                    linear-gradient(rgba(74, 93, 35, 0.06) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
@@ -97,6 +116,22 @@ body::-webkit-scrollbar {
 }
 .animate-float {
   animation: float 6s ease-in-out infinite;
+}
+
+/* Modal Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scaleUp {
+  from { transform: scale(0.96) translateY(12px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out forwards;
+}
+.animate-scale-up {
+  animation: scaleUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Accordion Grid Animation */

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { notesData } from '@/data/notes';
+import { getNotionNotes } from '@/lib/notion';
 
 export async function GET() {
-  return NextResponse.json({ notes: notesData });
+  const notes = await getNotionNotes();
+  return NextResponse.json({ notes });
 }

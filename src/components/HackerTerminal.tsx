@@ -1,35 +1,50 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { projects } from '@/data/projects';
+import {
+  CONTACT_EMAIL,
+  DEFAULT_STATS,
+  GITHUB_USERNAME,
+  LEETCODE_USERNAME,
+  SOCIAL_LINKS,
+  TRYHACKME_USERNAME,
+} from '@/data/socials';
 
 interface LogLine {
   text: string;
   type: 'input' | 'output' | 'error' | 'success';
 }
 
+const QUICK_COMMANDS = ['help', 'whoami', 'projects', 'skills', 'leetcode', 'github', 'socials', 'clear'];
+
 export default function HackerTerminal() {
   const [history, setHistory] = useState<LogLine[]>([
-    { text: 'Abhilov Interactive Console [Version 1.0.4]', type: 'output' },
-    { text: 'Type "help" to see available terminal commands.', type: 'output' },
-    { text: '', type: 'output' }
+    { text: 'Abhilov Interactive Console [Version 2.0]', type: 'success' },
+    { text: 'Type "help" or click a command chip below to explore.', type: 'output' },
+    { text: '', type: 'output' },
   ]);
+  const [cmdHistory, setCmdHistory] = useState<string[]>([]);
+  const [historyIdx, setHistoryIdx] = useState<number>(-1);
   const [inputVal, setInputVal] = useState('');
-  const terminalEndRef = useRef<HTMLDivElement>(null);
+  const [running, setRunning] = useState(false);
 
-  const scrollToBottom = () => {
-    terminalEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const terminalEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    scrollToBottom();
+    terminalEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [history]);
 
-  const handleCommand = async (cmd: string) => {
-    const trimmed = cmd.trim().toLowerCase();
+  const handleCommand = async (rawCmd: string) => {
+    const trimmed = rawCmd.trim().toLowerCase();
     if (!trimmed) return;
 
+    setCmdHistory((prev) => [rawCmd.trim(), ...prev].slice(0, 30));
+    setHistoryIdx(-1);
+
     const newLines: LogLine[] = [
-      { text: `abhilov@terminal:~$ ${cmd}`, type: 'input' }
+      { text: `abhilov@terminal:~$ ${rawCmd}`, type: 'input' },
     ];
 
     switch (trimmed) {
@@ -39,139 +54,213 @@ export default function HackerTerminal() {
       case 'help':
         newLines.push(
           { text: 'Available commands:', type: 'output' },
-          { text: '  help       - Display this assistance list.', type: 'output' },
-          { text: '  skills     - Render the technical skills ascii folder tree.', type: 'output' },
-          { text: '  projects   - Show details and links for featured repositories.', type: 'output' },
-          { text: '  cybersec   - Trigger a simulated local port vulnerability scan.', type: 'output' },
-          { text: '  leetcode   - Fetch live statistics from LeetCode solver profile.', type: 'output' },
-          { text: '  github     - Fetch repositories and metrics from GitHub API.', type: 'output' },
-          { text: '  clear      - Wipe command log history from screen.', type: 'output' }
+          { text: '  whoami     - Quick introduction & focus areas.', type: 'output' },
+          { text: '  skills     - Render the technical skills folder tree.', type: 'output' },
+          { text: '  projects   - List flagship builds with live links.', type: 'output' },
+          { text: '  cybersec   - Run a simulated local recon check.', type: 'output' },
+          { text: '  leetcode   - Fetch live LeetCode solver statistics.', type: 'output' },
+          { text: '  github     - Fetch live GitHub profile statistics.', type: 'output' },
+          { text: '  socials    - Print contact email and social handles.', type: 'output' },
+          { text: '  clear      - Clear terminal screen.', type: 'output' }
+        );
+        break;
+      case 'whoami':
+        newLines.push(
+          { text: 'Abhilov Gupta — Full Stack Engineer & MCA (AI/ML) @ UPES Dehradun', type: 'success' },
+          { text: 'Focus: Backend Systems, Agentic AI / MCP / RAG, Red Teaming & Web3', type: 'output' },
+          { text: 'Experience: Co-Founder @ AssistBI (2026) · The Earth Ace (2024) · Phemesoft / IBM (2023)', type: 'output' }
         );
         break;
       case 'skills':
         newLines.push(
-          { text: '📁 abhilov-skills-backpack', type: 'success' },
-          { text: '├── 📁 Languages', type: 'output' },
-          { text: '│   ├── ⚡ Rust (Systems & HTTP Sockets)', type: 'output' },
-          { text: '│   ├── ⚡ Go (Microservices & APIs)', type: 'output' },
-          { text: '│   ├── ⚡ TypeScript / JavaScript', type: 'output' },
-          { text: '│   └── ⚡ Solidity (Web3 Smart Contracts)', type: 'output' },
-          { text: '├── 📁 Infrastructure & Cloud', type: 'output' },
-          { text: '│   ├── ⚡ Google Cloud Platform (GCP)', type: 'output' },
-          { text: '│   ├── ⚡ Amazon Web Services (AWS)', type: 'output' },
-          { text: '│   └── ⚡ Docker & CI/CD Pipelines', type: 'output' },
-          { text: '└── 📁 Security & Blockchain', type: 'output' },
-          { text: '    ├── ⚡ TryHackMe Pentesting', type: 'output' },
-          { text: '    └── ⚡ Solana Web3 / SPL Token Minting', type: 'output' }
+          { text: 'abhilov-skills-backpack/', type: 'success' },
+          { text: '├── Languages/        TypeScript, Python, Rust, Go, Solidity, Bash', type: 'output' },
+          { text: '├── AI & Agents/      MCP, Tree-sitter RAG, BullMQ Workers, E2B', type: 'output' },
+          { text: '├── Backend & Cloud/  Next.js, Hono, FastAPI, Postgres, Redis, Docker, AWS/GCP', type: 'output' },
+          { text: '├── Search & Data/    Qdrant, Elasticsearch, Neo4j, MongoDB, MySQL', type: 'output' },
+          { text: '├── Engineering/      Code Review, GitHub Actions, GitLab CI, Turborepo', type: 'output' },
+          { text: '└── Security & Web3/  Red Teaming, TryHackMe, Google Dorking, OWASP, Solana Web3.js', type: 'output' }
         );
         break;
       case 'projects':
+        newLines.push({ text: `Flagship Builds (${projects.length} total):`, type: 'success' });
+        projects.forEach((p, idx) => {
+          newLines.push({
+            text: `  ${idx + 1}. ${p.title} -> ${p.liveUrl || p.githubUrl}`,
+            type: 'output',
+          });
+        });
+        break;
+      case 'socials':
+      case 'contact':
         newLines.push(
-          { text: '🚀 Featured Repository Builds:', type: 'success' },
-          { text: '1. TradeHorizon (Solana DEX swap platform) - Code: github.com/abhilov23/TradeHorizon-decentralized-exchange', type: 'output' },
-          { text: '2. rust-http-server (TCP multi-threaded server in Rust) - Code: github.com/abhilov23/rust-http-server', type: 'output' }
+          { text: 'Contact & Profiles:', type: 'success' },
+          { text: `  Email:     ${CONTACT_EMAIL}`, type: 'output' },
+          { text: `  GitHub:    ${SOCIAL_LINKS.github}`, type: 'output' },
+          { text: `  LinkedIn:  ${SOCIAL_LINKS.linkedin}`, type: 'output' },
+          { text: `  X:         ${SOCIAL_LINKS.twitter}`, type: 'output' },
+          { text: `  Medium:    ${SOCIAL_LINKS.medium}`, type: 'output' },
+          { text: `  TryHackMe: ${SOCIAL_LINKS.tryhackme}`, type: 'output' }
         );
         break;
       case 'cybersec':
         newLines.push(
-          { text: '[+] Starting vulnerability scan simulation ...', type: 'output' },
-          { text: '[+] Probing active sockets on localhost subnet ...', type: 'output' },
-          { text: '[✓] OPEN PORT: 22   -> Service: SSH', type: 'success' },
-          { text: '[✓] OPEN PORT: 8080 -> Service: Rust Custom HTTP Webserver', type: 'success' },
-          { text: '[+] Checking Google Dorking search keywords database ...', type: 'output' },
-          { text: '[!] Google Dork Scan: 0 vulnerabilities found. Secured.', type: 'success' },
-          { text: '[✓] TryHackMe profile connected (username: adam45).', type: 'success' }
+          { text: '[+] Starting simulated local port check (no network probe)...', type: 'output' },
+          { text: '[✓] PORT 3000 -> Next.js Portfolio App (local preview)', type: 'success' },
+          { text: '[✓] PORT 8080 -> rust-http-server reference binding', type: 'success' },
+          { text: `[✓] TryHackMe profile: @${TRYHACKME_USERNAME}`, type: 'success' },
+          { text: '[i] Read full security logs on /notes (Bugs Detailed Log).', type: 'output' }
         );
         break;
       case 'leetcode':
       case 'github':
-        newLines.push({ text: 'Querying metrics API route handler /api/stats ...', type: 'output' });
+        setRunning(true);
         try {
           const res = await fetch('/api/stats');
+          if (!res.ok) throw new Error('Stats API error');
           const data = await res.json();
           if (trimmed === 'leetcode') {
             newLines.push(
-              { text: `LeetCode Profile Stats (@Abhilov23):`, type: 'success' },
+              { text: `LeetCode Profile (@${LEETCODE_USERNAME}):`, type: 'success' },
               { text: `  - Total Solved:  ${data.leetcode.totalSolved}`, type: 'output' },
-              { text: `  - Easy Solved:   ${data.leetcode.easySolved}`, type: 'output' },
-              { text: `  - Medium Solved: ${data.leetcode.mediumSolved}`, type: 'output' },
-              { text: `  - Hard Solved:   ${data.leetcode.hardSolved}`, type: 'output' }
+              { text: `  - Easy Solved:   ${data.leetcode.easySolved} / ${data.leetcode.easyTotal}`, type: 'output' },
+              { text: `  - Medium Solved: ${data.leetcode.mediumSolved} / ${data.leetcode.mediumTotal}`, type: 'output' },
+              { text: `  - Hard Solved:   ${data.leetcode.hardSolved} / ${data.leetcode.hardTotal}`, type: 'output' }
             );
           } else {
             newLines.push(
-              { text: `GitHub Profile Stats (@abhilov23):`, type: 'success' },
+              { text: `GitHub Profile (@${GITHUB_USERNAME}):`, type: 'success' },
               { text: `  - Public Repos:  ${data.github.public_repos}`, type: 'output' },
               { text: `  - Followers:     ${data.github.followers}`, type: 'output' },
               { text: `  - Public Gists:  ${data.github.public_gists}`, type: 'output' }
             );
           }
-        } catch (e) {
-          newLines.push({ text: 'Error querying stats API. Using local backup database.', type: 'error' });
+        } catch {
+          newLines.push({ text: 'Error querying /api/stats. Showing cached snapshot.', type: 'error' });
           if (trimmed === 'leetcode') {
-            newLines.push({ text: 'LeetCode Solved: 204 (Easy: 80, Medium: 110, Hard: 14)', type: 'output' });
+            const lc = DEFAULT_STATS.leetcode;
+            newLines.push({
+              text: `LeetCode Solved: ${lc.totalSolved} (Easy: ${lc.easySolved}, Medium: ${lc.mediumSolved}, Hard: ${lc.hardSolved})`,
+              type: 'output',
+            });
           } else {
-            newLines.push({ text: 'GitHub Repos: 12, Followers: 15', type: 'output' });
+            const gh = DEFAULT_STATS.github;
+            newLines.push({
+              text: `GitHub Repos: ${gh.public_repos}, Followers: ${gh.followers}`,
+              type: 'output',
+            });
           }
+        } finally {
+          setRunning(false);
         }
         break;
       default:
-        newLines.push({ text: `shell: command not found: "${cmd}". Type "help" for a list of available command strings.`, type: 'error' });
+        newLines.push({
+          text: `shell: command not found: "${rawCmd}". Type "help" for available commands.`,
+          type: 'error',
+        });
     }
 
     setHistory((prev) => [...prev, ...newLines, { text: '', type: 'output' }]);
   };
 
-  const onKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      handleCommand(inputVal);
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !running) {
+      void handleCommand(inputVal);
       setInputVal('');
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (cmdHistory.length === 0) return;
+      const nextIdx = Math.min(historyIdx + 1, cmdHistory.length - 1);
+      setHistoryIdx(nextIdx);
+      setInputVal(cmdHistory[nextIdx]);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (historyIdx <= 0) {
+        setHistoryIdx(-1);
+        setInputVal('');
+      } else {
+        const nextIdx = historyIdx - 1;
+        setHistoryIdx(nextIdx);
+        setInputVal(cmdHistory[nextIdx]);
+      }
     }
   };
 
   return (
-    <div className="w-full bg-[#18221c] text-[#a7f3d0] p-6 rounded-2xl border border-[#4a5d23]/30 font-mono text-sm leading-relaxed shadow-2xl relative overflow-hidden select-text shadow-[0_0_20px_rgba(74,93,35,0.15)]">
-      
+    <div
+      onClick={() => inputRef.current?.focus()}
+      className="w-full bg-[#18221c] text-[#a7f3d0] p-5 sm:p-6 rounded-2xl border border-[#4a5d23]/30 font-mono text-xs sm:text-sm leading-relaxed shadow-[0_0_20px_rgba(74,93,35,0.15)] relative overflow-hidden select-text cursor-text"
+    >
       {/* Top Bar Decoration */}
-      <div className="flex items-center gap-2 mb-4 border-b border-[#4a5d23]/20 pb-3 select-none">
-        <div className="w-3.5 h-3.5 rounded-full bg-[#EF4444] opacity-80"></div>
-        <div className="w-3.5 h-3.5 rounded-full bg-[#F59E0B] opacity-80"></div>
-        <div className="w-3.5 h-3.5 rounded-full bg-[#10B981] opacity-80"></div>
-        <div className="text-[#a7f3d0]/70 ml-4 text-xs font-pixel tracking-wide uppercase">hacker_terminal_sandbox</div>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-white/10 pb-3 select-none">
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-[#EF4444] opacity-85" />
+          <div className="w-3 h-3 rounded-full bg-[#F59E0B] opacity-85" />
+          <div className="w-3 h-3 rounded-full bg-[#10B981] opacity-85" />
+          <div className="text-[#a7f3d0]/75 ml-3 text-xs font-pixel tracking-wide uppercase">
+            abhilov_terminal_lab
+          </div>
+        </div>
+        <span className="text-[10px] text-white/40 uppercase tracking-widest">
+          ↑↓ history
+        </span>
       </div>
-      
+
+      {/* Quick Command Chips */}
+      <div className="flex flex-wrap gap-1.5 mb-4 select-none">
+        {QUICK_COMMANDS.map((cmd) => (
+          <button
+            type="button"
+            key={cmd}
+            disabled={running}
+            onClick={(e) => {
+              e.stopPropagation();
+              void handleCommand(cmd);
+              inputRef.current?.focus();
+            }}
+            className="px-2.5 py-1 rounded-md border border-emerald-400/25 bg-emerald-400/5 hover:bg-emerald-400/20 text-[#a7f3d0] text-[11px] font-mono transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {cmd}
+          </button>
+        ))}
+      </div>
+
       {/* Terminal History Logs */}
-      <div className="h-[280px] overflow-y-auto space-y-1 scrollbar-terminal pr-2">
+      <div className="h-[320px] overflow-y-auto space-y-1 scrollbar-terminal pr-2 break-words">
         {history.map((line, idx) => {
-          let color = 'text-[#a7f3d0]/80';
+          let color = 'text-[#a7f3d0]/85';
           if (line.type === 'input') color = 'text-[#f5f3eb] font-bold';
           if (line.type === 'error') color = 'text-rose-300 font-semibold';
           if (line.type === 'success') color = 'text-emerald-300 font-bold';
           return (
-            <div key={idx} className={color}>
-              {line.text}
+            <div key={idx} className={`${color} whitespace-pre-wrap`}>
+              {line.text || '\u00A0'}
             </div>
           );
         })}
-        <div ref={terminalEndRef}></div>
+        <div ref={terminalEndRef} />
       </div>
-      
+
       {/* Terminal Input Box */}
-      <div className="flex items-center gap-2 mt-4 pt-3 border-t border-[#4a5d23]/10 select-none">
-        <span className="text-[#34d399] font-bold">abhilov@terminal:~$</span>
-        <input 
-          type="text" 
+      <div className="flex items-center gap-2 mt-4 pt-3 border-t border-white/10 select-none">
+        <span className="text-[#34d399] font-bold shrink-0">abhilov@terminal:~$</span>
+        <input
+          ref={inputRef}
+          type="text"
           value={inputVal}
           onChange={(e) => setInputVal(e.target.value)}
-          onKeyDown={onKeyPress}
-          className="flex-1 bg-transparent border-none outline-hidden text-[#f5f3eb] font-mono placeholder:opacity-20"
-          placeholder="type help..."
+          onKeyDown={handleKeyDown}
+          disabled={running}
+          className="flex-1 min-w-0 bg-transparent border-none outline-none text-[#f5f3eb] font-mono placeholder:text-white/25"
+          placeholder={running ? 'querying...' : 'type help...'}
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"
-          spellCheck="false"
+          spellCheck={false}
+          aria-label="Terminal command input"
         />
       </div>
-      
     </div>
   );
 }

@@ -1,0 +1,10 @@
+services:
+  website:
+    build: .
+    image: portfolio_site
+    container_name: portfolio_site_1
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production

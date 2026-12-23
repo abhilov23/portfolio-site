@@ -1,91 +1,121 @@
 import { NextResponse } from 'next/server';
+import { DEFAULT_STATS, GITHUB_USERNAME, LEETCODE_USERNAME } from '@/data/socials';
 
 export const dynamic = 'force-dynamic';
 
+interface LeetCodeCountEntry {
+  difficulty: string;
+  count: number;
+}
+
+interface LeetCodeGraphQLResponse {
+  data?: {
+    allQuestionsCount?: LeetCodeCountEntry[];
+    matchedUser?: {
+      submitStats?: {
+        acSubmissionNum?: LeetCodeCountEntry[];
+      };
+    };
+  };
+}
+
+interface GitHubUserResponse {
+  public_repos?: number;
+  followers?: number;
+  public_gists?: number;
+}
+
 export async function GET() {
-  // Actual default fallbacks for Abhilov23
-  let leetcode = {
-    totalSolved: 149,
-    easySolved: 57,
-    mediumSolved: 85,
-    hardSolved: 7,
-  };
+  let leetcode = { ...DEFAULT_STATS.leetcode };
+  let github = { ...DEFAULT_STATS.github };
+  let live = { leetcode: false, github: false };
 
-  let github = {
-    public_repos: 12,
-    followers: 15,
-    public_gists: 0,
-  };
-
-  try {
-    // 1. Fetch live LeetCode stats using official GraphQL endpoint
-    const query = `
-      query userProblemsSolved($username: String!) {
-        matchedUser(username: $username) {
-          submitStats {
-            acSubmissionNum {
-              difficulty
-              count
-            }
+  const query = `
+    query userProblemsSolved($username: String!) {
+      allQuestionsCount {
+        difficulty
+        count
+      }
+      matchedUser(username: $username) {
+        submitStats {
+          acSubmissionNum {
+            difficulty
+            count
           }
         }
       }
-    `;
-    const leetcodeRes = await fetch('https://leetcode.com/graphql', {
+    }
+  `;
+
+  const [leetcodeResult, githubResult] = await Promise.allSettled([
+    fetch('https://leetcode.com/graphql', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) NextJS-Portfolio'
+        'User-Agent': 'Mozilla/5.0 (compatible; NextJS-Portfolio/1.0)',
       },
       body: JSON.stringify({
         query,
-        variables: { username: "Abhilov23" }
+        variables: { username: LEETCODE_USERNAME },
       }),
-      next: { revalidate: 3600 } // Cache for 1 hour
-    });
-
-    if (leetcodeRes.ok) {
-      const result = await leetcodeRes.json();
-      const acSubmissionNum = result?.data?.matchedUser?.submitStats?.acSubmissionNum;
-      if (Array.isArray(acSubmissionNum)) {
-        const all = acSubmissionNum.find((x: any) => x.difficulty === 'All')?.count ?? 149;
-        const easy = acSubmissionNum.find((x: any) => x.difficulty === 'Easy')?.count ?? 57;
-        const medium = acSubmissionNum.find((x: any) => x.difficulty === 'Medium')?.count ?? 85;
-        const hard = acSubmissionNum.find((x: any) => x.difficulty === 'Hard')?.count ?? 7;
-        
-        leetcode = {
-          totalSolved: all,
-          easySolved: easy,
-          mediumSolved: medium,
-          hardSolved: hard
-        };
-      }
-    }
-  } catch (error) {
-    console.error('Error fetching LeetCode stats:', error);
-  }
-
-  try {
-    // 2. Fetch GitHub stats
-    const githubRes = await fetch('https://api.github.com/users/abhilov23', {
+      signal: AbortSignal.timeout(6000),
+      next: { revalidate: 3600 },
+    }),
+    fetch(`https://api.github.com/users/${GITHUB_USERNAME}`, {
       headers: {
-        'User-Agent': 'NextJS-Portfolio-App'
+        'User-Agent': 'NextJS-Portfolio-App',
       },
-      next: { revalidate: 3600 }
-    });
-    if (githubRes.ok) {
-      const data = await githubRes.json();
-      if (data) {
-        github = {
-          public_repos: data.public_repos ?? 12,
-          followers: data.followers ?? 15,
-          public_gists: data.public_gists ?? 0,
+      signal: AbortSignal.timeout(6000),
+      next: { revalidate: 3600 },
+    }),
+  ]);
+
+  if (leetcodeResult.status === 'fulfilled' && leetcodeResult.value.ok) {
+    try {
+      const result = (await leetcodeResult.value.json()) as LeetCodeGraphQLResponse;
+      const acSubmissionNum = result.data?.matchedUser?.submitStats?.acSubmissionNum;
+      const allCounts = result.data?.allQuestionsCount;
+
+      if (Array.isArray(acSubmissionNum)) {
+        const findCount = (list: LeetCodeCountEntry[] | undefined, diff: string, fallback: number) =>
+          list?.find((entry) => entry.difficulty === diff)?.count ?? fallback;
+
+        leetcode = {
+          totalSolved: findCount(acSubmissionNum, 'All', leetcode.totalSolved),
+          easySolved: findCount(acSubmissionNum, 'Easy', leetcode.easySolved),
+          mediumSolved: findCount(acSubmissionNum, 'Medium', leetcode.mediumSolved),
+          hardSolved: findCount(acSubmissionNum, 'Hard', leetcode.hardSolved),
+          easyTotal: findCount(allCounts, 'Easy', leetcode.easyTotal),
+          mediumTotal: findCount(allCounts, 'Medium', leetcode.mediumTotal),
+          hardTotal: findCount(allCounts, 'Hard', leetcode.hardTotal),
         };
+        live = { ...live, leetcode: true };
       }
+    } catch (error) {
+      console.error('Error parsing LeetCode stats:', error);
     }
-  } catch (error) {
-    console.error('Error fetching GitHub stats:', error);
   }
 
-  return NextResponse.json({ leetcode, github });
+  if (githubResult.status === 'fulfilled' && githubResult.value.ok) {
+    try {
+      const data = (await githubResult.value.json()) as GitHubUserResponse;
+      github = {
+        public_repos: data.public_repos ?? github.public_repos,
+        followers: data.followers ?? github.followers,
+        public_gists: data.public_gists ?? github.public_gists,
+      };
+      live = { ...live, github: true };
+    } catch (error) {
+      console.error('Error parsing GitHub stats:', error);
+    }
+  }
+
+  return NextResponse.json(
+    { leetcode, github, live },
+    {
+      headers: {
+        'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      },
+    }
+  );
 }
